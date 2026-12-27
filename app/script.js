@@ -7,6 +7,8 @@ const save  = (key, v) => localStorage.setItem(key, JSON.stringify(v));
 // --- State (with defaults) ---
 let searches   = load('searches')   || [];
 let galleries  = load('galleries')  || [];
+let editingSearchIndex = null;
+let editingGalleryIndex = null;
 let background = load('background') || null;
 let showDeleteButtons = load('showDeleteButtons') || false;
 let twitchChannels = load('twitchChannels') || []; // Liste der Kanalnamen
@@ -70,7 +72,7 @@ function updateDeleteButtonsVisibility() {
   // Toggle-Button Text aktualisieren
   const toggleBtn = document.getElementById('toggle-delete-buttons');
   if (toggleBtn) {
-    toggleBtn.textContent = showDeleteButtons ? '🔒 Löschbuttons ausblenden' : '🔓 Löschbuttons einblenden';
+    toggleBtn.textContent = showDeleteButtons ? '🔒 Bearbeiten- und Löschbuttons ausblenden' : '🔓 Bearbeiten- und Löschbuttons einblenden';
   }
 }
 
@@ -83,8 +85,10 @@ function renderSearches() {
     r.innerHTML = `
       <img class="icon" src="${s.icon}" alt="Search icon">
       <input placeholder="Search…" data-index="${i}">
+      <button class="edit-search" title="Edit search bar" aria-label="Edit search bar">✎</button>
       <button class="delete-search" data-index="${i}">🗑️</button>
     `;
+    r.querySelector('.edit-search').onclick = () => openSearchForm(i);
     const inp = r.querySelector('input');
     inp.onkeydown = e => {
       if (e.key === 'Enter') {
@@ -114,11 +118,16 @@ function renderGalleries() {
     cont.className = 'gallery';
     cont.innerHTML = `
       <div class="gallery-header">
-        <h3>${g.name}</h3>
-        <button class="delete-gallery" data-index="${gi}">🗑️</button>
+        <h3></h3>
+        <div class="gallery-actions">
+          <button class="edit-gallery" title="Rename gallery" aria-label="Rename gallery">✎</button>
+          <button class="delete-gallery" data-index="${gi}">🗑️</button>
+        </div>
       </div>
       <div class="images"></div>
     `;
+    cont.querySelector('h3').textContent = g.name;
+    cont.querySelector('.edit-gallery').onclick = () => openGalleryForm(gi);
 
     // Löschen-Button für Galerie
     cont.querySelector('.delete-gallery').onclick = () => {
@@ -505,44 +514,68 @@ renderBookmarkPages();
 renderBookmarks();
 
 // --- Add Search Bar Flow ---
-addSearchBtn.onclick = () => document.getElementById('search-form').classList.remove('hidden');
+function openSearchForm(index = null) {
+  editingSearchIndex = index;
+  document.querySelector('#search-form h2').textContent = index === null ? 'New Search Bar' : 'Edit Search Bar';
+  document.getElementById('search-icon').value = '';
+  document.getElementById('search-url').value = index === null ? '' : searches[index].urlTemplate;
+  document.getElementById('search-form').classList.remove('hidden');
+}
+
+addSearchBtn.onclick = () => openSearchForm();
 document.getElementById('save-search').onclick = () => {
   const iconF = document.getElementById('search-icon').files[0];
-  const urlT  = document.getElementById('search-url').value;
+  const urlT  = document.getElementById('search-url').value.trim();
+  const index = editingSearchIndex;
   
-  if (!iconF || !urlT) {
+  if ((!iconF && index === null) || !urlT) {
     alert('Please provide both an icon and URL template');
     return;
   }
-  
-  const reader = new FileReader();
-  reader.onload = () => {
-    searches.push({
-      icon: reader.result,
-      urlTemplate: urlT
-    });
+
+  const finishSave = icon => {
+    if (index === null) {
+      searches.push({ icon, urlTemplate: urlT });
+    } else {
+      searches[index] = { ...searches[index], icon, urlTemplate: urlT };
+    }
     save('searches', searches);
     renderSearches();
     document.getElementById('search-form').classList.add('hidden');
     document.getElementById('search-icon').value = '';
     document.getElementById('search-url').value = '';
   };
+
+  if (!iconF) {
+    finishSave(searches[index].icon);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => finishSave(reader.result);
+  reader.onerror = () => alert('Could not read the selected icon.');
   reader.readAsDataURL(iconF);
 };
 
 // --- Add Link Gallery Flow ---
-addGalleryBtn.onclick = () => document.getElementById('gallery-form').classList.remove('hidden');
+function openGalleryForm(index = null) {
+  editingGalleryIndex = index;
+  document.querySelector('#gallery-form h2').textContent = index === null ? 'New Link Gallery' : 'Rename Link Gallery';
+  document.getElementById('gallery-name').value = index === null ? '' : galleries[index].name;
+  document.getElementById('gallery-form').classList.remove('hidden');
+}
+
+addGalleryBtn.onclick = () => openGalleryForm();
 document.getElementById('save-gallery').onclick = () => {
   const name = document.getElementById('gallery-name').value.trim();
   if (!name) return alert('Bitte geben Sie einen Namen ein.');
 
-  // Erstelle 6 leere Einträge als Platzhalter
-  const items = Array.from({ length: 6 }, () => ({
-    img: '',
-    link: '#'
-  }));
-
-  galleries.push({ name, items });
+  if (editingGalleryIndex === null) {
+    const items = Array.from({ length: 6 }, () => ({ img: 'app/assets/placeholder.webp', link: '#' }));
+    galleries.push({ name, items });
+  } else {
+    galleries[editingGalleryIndex].name = name;
+  }
   save('galleries', galleries);
   renderGalleries();
   document.getElementById('gallery-form').classList.add('hidden');

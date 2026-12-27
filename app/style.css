@@ -834,6 +834,7 @@ body.show-delete-buttons .delete-page {
 
 .row input {
   flex: 1;
+  min-width: 0;
   background: rgba(42, 42, 42, 0.8);
   border: 1px solid #444;
   border-radius: 4px;
@@ -845,6 +846,22 @@ body.show-delete-buttons .delete-page {
 .row input:focus {
   outline: none;
   border-color: #9146FF;
+}
+
+.edit-search, .edit-gallery {
+  display: none;
+  background: #333;
+  border: none;
+  color: #ddd;
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0.3rem 0.5rem;
+  border-radius: 4px;
+}
+
+.edit-search:hover, .edit-gallery:hover {
+  background: #444;
+  color: #fff;
 }
 
 /* Löschbuttons standardmäßig verstecken */
@@ -866,7 +883,9 @@ body.show-delete-buttons .delete-page {
 
 /* Löschbuttons anzeigen, wenn die Klasse gesetzt ist */
 body.show-delete-buttons .delete-search,
-body.show-delete-buttons .delete-gallery {
+body.show-delete-buttons .delete-gallery,
+body.show-delete-buttons .edit-search,
+body.show-delete-buttons .edit-gallery {
   display: block;
 }
 
@@ -888,7 +907,13 @@ body.show-delete-buttons .delete-gallery {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 1rem;
   margin-bottom: 1rem;
+}
+
+.gallery-actions {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .gallery h3 {
